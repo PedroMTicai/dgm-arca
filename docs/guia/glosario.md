@@ -67,7 +67,7 @@ Todos los términos y siglas del proyecto, agrupados por área. Entre paréntesi
 | **bf16** | Formato de números de 16 bits; reduce a la mitad la memoria respecto a float32 |
 | **Logits** | Puntuaciones del modelo para cada token del vocabulario antes de la softmax |
 | **SFT** (*Supervised Fine-Tuning*) | Ajuste supervisado: entrenar con pares (entrada, salida deseada) |
-| **Destilación** | Usar las salidas de un modelo grande (profesor, Qwen3-4B) para entrenar uno pequeño (alumno, Qwen3-0.6B) |
+| **Destilación** | Usar las salidas de un modelo grande (profesor, Qwen3-4B) para entrenar uno pequeño (alumno, Qwen3-1.7B; la primera versión fue 0.6B) |
 | **Traza** | El razonamiento completo generado por el profesor |
 | **Tasa de aceptación** | Fracción de trazas del profesor que pasan el verificador (51,3 %) |
 | **Arranque en frío** (*cold start*) | El SFT previo al RL, para que el modelo ya hable el formato |
@@ -116,7 +116,7 @@ Todos los términos y siglas del proyecto, agrupados por área. Entre paréntesi
 | **Recall@k** | Fracción de los fragmentos relevantes que están entre los k primeros |
 | **Hit@k** | 1 si al menos un fragmento relevante está entre los k primeros |
 | **MRR** (*Mean Reciprocal Rank*) | Media de 1/posición del primer fragmento relevante (1.º → 1; 2.º → 0,5; no aparece → 0) |
-| **Reranker** | Segundo modelo que reordena los primeros resultados con más precisión (Qwen3-Reranker; no usado aún) |
+| **Reranker** | Segundo modelo que reordena los primeros resultados con más precisión (Qwen3-Reranker; no lo usamos) |
 | **HyDE** | Técnica que genera una respuesta hipotética y busca con ella (no usada) |
 | **Alucinación** | Afirmación inventada que no se apoya en los datos |
 | **Alucinación encubierta** | Inventar una respuesta y añadir al final "no lo sé" |
