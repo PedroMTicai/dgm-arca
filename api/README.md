@@ -18,7 +18,7 @@ docker compose up api
 | `POST /tools` | 2 | `query`, `max_turns?` | `answer`, `tool_calls[]` (nombre, argumentos, resultado, ok, error, latencia), `turns`, `model` |
 | `POST /rag` | 3 | `question`, `top_k?`, `retriever?` (`dense`, `bm25`, `hybrid`) | `answer`, `chunks[]` (id, fuente, puntuación, texto), `citations[]`, `retriever`, `model` |
 | `POST /agent/confirm` | 4 | `action` (una de `pending_actions`, tal cual), `session_id?` | `record` (`ok`, `result`, `error`) y `message`: el agente retoma la conversación y explica el resultado |
-| `POST /agent` | 4 | `task`, `max_steps?`, `brain?` (`base`, `rlm`, `thinking`) | `final_answer`, `steps[]` (pensamiento, acción, observación), `n_steps`, `succeeded`, `model`, `tokens_used` |
+| `POST /agent` | 4 | `task`, `max_steps?`, `brain?` (`base`, `rlm`, `thinking`; por defecto `thinking`), `session_id?`, `allow_actions?` | `final_answer`, `steps[]` (pensamiento, acción, observación y tiempos), `n_steps`, `succeeded`, `model`, `tokens_used`, `stop_reason`, `pending_actions[]`, `session_id` |
 
 Una fase que todavía no está implementada responde `501` con el nombre de la fase y un
 mensaje. Así la API siempre arranca y podéis entregar por partes.
@@ -33,7 +33,11 @@ tocarlo: basta con implementar los puntos de entrada que espera.
 | 1 | `rlm.inference.ReasoningModel` | `ARCA_RLM_ADAPTER`, `ARCA_RLM_BASE_MODEL`, `ARCA_RLM_VERIFIER` |
 | 2 | `tool_use.executor.ToolLoop` | herramientas registradas en `tool_use.tools.default_registry` |
 | 3 | `rag.generate.RagPipeline` | corpus en `rag/corpus/`, índice en `rag/index/` |
-| 4 | `agent.react_agent.ReActAgent` | `ARCA_THINKING_MODEL` y las de la fase 1 |
+| 4 | `agent.react_agent.ReActAgent` | `ARCA_LLM_MODEL` (cerebros `base` y `thinking`; `ARCA_THINKING_MODEL` lo sustituye solo para `thinking`) y las de la fase 1 para `rlm` |
+
+`ARCA_LLM_MODEL` (por defecto `Qwen/Qwen3-1.7B`) es también el modelo de generación de las fases 2
+y 3. Las acciones con efecto (`create_icsr_report`) no se ejecutan desde `/agent`: vuelven en
+`pending_actions` y una persona las confirma con `POST /agent/confirm`.
 
 Rellenad también `ARCA_TEAM` y `ARCA_DOMAIN` en `.env`: salen en `/health` y me ayudan a
 saber a quién estoy corrigiendo.
@@ -48,5 +52,8 @@ de la DGX no hay Docker ni puertos públicos. Para la corrección la expondréis
 probad vosotros mismos los cuatro endpoints desde `/docs` y comprobad que `/health` los
 marca como `ready`.
 
-Los tests de `tests/test_api.py` comprueban que la API arranca con todo pendiente y que la
-validación de entrada funciona. Añadid tests con vuestras implementaciones cuando las tengáis.
+En nuestro caso la API se sirve desde una sesión de la DGX y se publica con ngrok en una URL
+fija: `bash scripts/dgx_serve.sh` (pasos en [`docs/demo.md`](../docs/demo.md)).
+
+Los tests de `tests/test_api.py` comprueban que la API arranca con todo pendiente, que la
+validación de entrada funciona y el flujo de confirmación de `/agent/confirm`.

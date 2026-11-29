@@ -2,6 +2,12 @@
 
 **Endpoint que se evalúa:** `POST /rag` · **Clase:** The augmented LLM, bloque de RAG
 
+> **Lo que hicimos:** corpus de 34 fichas técnicas de CIMA y 3 guías de la EMA (fuentes y
+> licencias en [`CORPUS.md`](CORPUS.md)), troceado recursivo frente a semántico, BM25, denso
+> con Qwen3-Embedding-0.6B e híbrido con λ = 0,3, generación con citas y abstención.
+> Conjuntos dorados de desarrollo y test, tablas y fallos en [`RESULTADOS.md`](RESULTADOS.md).
+> Lo que sigue es el enunciado original.
+
 ## De qué va
 
 El conocimiento de un modelo se congela en su fecha de corte, y meterle documentos enteros en

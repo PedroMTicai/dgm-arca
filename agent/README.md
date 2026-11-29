@@ -2,6 +2,12 @@
 
 **Endpoint que se evalúa:** `POST /agent` · **Clase:** The augmented LLM, bloque de agentes
 
+> **Lo que hicimos:** bucle ReAct propio en `react_agent.py` (una acción por paso, timeouts,
+> errores como observación, detección de bucles, memoria con presupuesto y confirmación humana
+> con `POST /agent/confirm`), los tres cerebros, la comparación con `CodeAgent` de smolagents
+> (`code_agent.py`), un banco de 20 tareas y el visor por fases (`ui.py`). Resultados y
+> análisis en [`RESULTADOS.md`](RESULTADOS.md). Lo que sigue es el enunciado original.
+
 ## De qué va
 
 Un agente LLM es un modelo con herramientas que actúa en bucle: piensa, actúa, observa, y
