@@ -1,7 +1,8 @@
 # EXPERIMENTS.md — cuaderno de experimentos
 
-Sistema de farmacovigilancia con agentes. Fase 1: el agente de codificación MedDRA
-(detalle en [`rlm/MEDDRA.md`](rlm/MEDDRA.md)).
+ARCA, agente de farmacovigilancia: codificación MedDRA (fase 1, detalle en
+[`rlm/MEDDRA.md`](rlm/MEDDRA.md)), herramientas (fase 2), RAG sobre fichas técnicas y guías de
+la EMA (fase 3) y el agente que lo une (fase 4). Las entradas van en orden de fecha.
 
 Formato de cada entrada: qué queríamos saber, qué hicimos, qué pasó, qué concluimos.
 
@@ -213,14 +214,14 @@ alternativas. Por eso informamos Hit@k (basta un fragmento relevante) además de
 
 - **Idioma:** el denso pasa de MRR 0 a 0,50 en las 10 preguntas en español sobre guías en
   inglés. Qwen3-Embedding es multilingüe y BM25 no puede serlo.
-- **λ:** meseta entre 0,2 y 0,4 y máximo en 0,3 (`reports/phase3_lambda.png`). A partir de
+- **λ:** meseta entre 0,2 y 0,4 y máximo en 0,3 (`reports/phase3_eval_lambda.png`). A partir de
   0,5 todo cae hacia BM25. Un λ bajo tiene sentido: el denso ya es bueno y BM25 solo aporta
   desempatar términos exactos (nombres de fármaco, "TFG", "ECG"). Con 50 preguntas, la
   diferencia entre 0,2, 0,3 y 0,4 (0,760 / 0,780 / 0,763) está dentro del ruido: elegimos el
   centro de la meseta, no un óptimo afinado.
 - **Troceado semántico:** a igualdad de tamaño (umbral 0,75, 2 412 fragmentos) queda por
   debajo del recursivo, sobre todo en Hit@5. La gráfica de distancias de la ficha de sertralina
-  (`reports/phase3_distances.png`) explica por qué: las distancias entre frases consecutivas
+  (`reports/phase3_eval_distances.png`) explica por qué: las distancias entre frases consecutivas
   son muy ruidosas (de 0,05 a 0,9 sin escalones claros) y el umbral corta en mitad de una
   sección tanto como entre secciones. Nuestras fichas ya están estructuradas por encabezados,
   que es justo lo que aprovecha el recursivo al cortar primero por párrafo. Con 0,65 salen
@@ -568,6 +569,30 @@ crédito parcial no aporta, ni siquiera en F1, que es lo que optimiza. Pero con 
 ninguna de las diferencias entre variantes de GRPO es significativa, **ni siquiera GRPO frente a
 SFT** (p = 0,11): lo honesto es presentarlas como tendencia, consistente con lo visto en 0,6B.
 
+### 2026-11-12 · Fase 3 · ¿El cuello de botella es el generador? Test con Qwen3-4B
+
+**Qué queríamos saber.** Si los fallos de la generación con citas en test (citas que faltan,
+abstenciones falsas, ids inventados) son del generador de 1,7B o de la recuperación.
+
+**Qué hicimos.** El mismo test (100 preguntas), el mismo retriever híbrido con λ = 0,3 fijado en
+desarrollo y el mismo troceado; solo cambia el generador a Qwen3-4B (`ARCA_LLM_MODEL`).
+
+**Qué pasó.**
+
+| Métrica (test) | 1,7B | 4B |
+|---|---|---|
+| Fragmento relevante en el prompt | 0,86 | 0,85 |
+| Respuestas con cita | 0,68 | 0,97 |
+| Ids inventados | 0,05 | 0,00 |
+| Cita el fragmento relevante | 0,40 | 0,67 |
+| … cuando estaba en el prompt | 0,47 | 0,79 |
+| Abstención falsa | 0,15 | 0,03 |
+| Abstención en preguntas sin respuesta | 5/8 | 8/8 |
+
+**Qué concluimos.** Confirmado: con la misma recuperación, el generador de 4B arregla casi todo
+lo que fallaba. La API usa 1,7B por defecto porque comparte GPU con las demás fases; con
+`ARCA_LLM_MODEL=Qwen/Qwen3-4B` el RAG da estas cifras.
+
 ### 2026-11-12/13 · Fase 4 · Tres cerebros a 1,7B y agente de código (DGX)
 
 **Qué queríamos saber.** Con los tres cerebros sobre los mismos pesos (Qwen3-1.7B): ¿ayuda el
@@ -614,29 +639,34 @@ código. Con 20 tareas el ruido es de ±20 puntos (la misma configuración dio 4
 ejecuciones): solo cuentan las diferencias que se repiten. Pendiente: endurecer las
 comprobaciones débiles y reforzar las tareas imposibles en el prompt.
 
-### 2026-11-12 · Fase 3 · ¿El cuello de botella es el generador? Test con Qwen3-4B
+### 2026-11-22 · Fase 1 y API · El mismo modelo servido de uno en uno: greedy y tamaño de lote
 
-**Qué queríamos saber.** Si los fallos de la generación con citas en test (citas que faltan,
-abstenciones falsas, ids inventados) son del generador de 1,7B o de la recuperación.
+**Qué queríamos saber.** Si `/reasoning` da lo mismo que `rlm/evaluate.py`, que es de donde sale
+el 56,5 % que informamos. Al revisar la API vimos que muestreaba a temperatura 0,6 con 1 024
+tokens, mientras que la evaluación usa decodificación greedy con 2 048: el corrector habría
+medido un modelo distinto del nuestro.
 
-**Qué hicimos.** El mismo test (100 preguntas), el mismo retriever híbrido con λ = 0,3 fijado en
-desarrollo y el mismo troceado; solo cambia el generador a Qwen3-4B (`ARCA_LLM_MODEL`).
+**Qué hicimos.** `/reasoning` pasa a generar como la evaluación (greedy, 2 048 tokens). Y, como la
+API genera una pregunta cada vez y la evaluación en lotes de 16 con relleno, reevaluamos el mismo
+adaptador en la DGX con `--batch-size 1`.
 
 **Qué pasó.**
 
-| Métrica (test) | 1,7B | 4B |
+| | Lotes de 16 | Lotes de 1 (como la API) |
 |---|---|---|
-| Fragmento relevante en el prompt | 0,86 | 0,85 |
-| Respuestas con cita | 0,68 | 0,97 |
-| Ids inventados | 0,05 | 0,00 |
-| Cita el fragmento relevante | 0,40 | 0,67 |
-| … cuando estaba en el prompt | 0,47 | 0,79 |
-| Abstención falsa | 0,15 | 0,03 |
-| Abstención en preguntas sin respuesta | 5/8 | 8/8 |
+| pass@1 | 56,5 % | 53,5 % |
+| Formato válido | 90,5 % | 91 % |
+| F1 medio | 0,72 | 0,71 |
+| Tokens medios | 733 | 729 |
 
-**Qué concluimos.** Confirmado: con la misma recuperación, el generador de 4B arregla casi todo
-lo que fallaba. La API usa 1,7B por defecto porque comparte GPU con las demás fases; con
-`ARCA_LLM_MODEL=Qwen/Qwen3-4B` el RAG da estas cifras.
+- Solo 7 de las 200 respuestas son idénticas palabra por palabra, pero 170 tienen el mismo
+  veredicto. En bf16 el tamaño del lote cambia mínimamente los cálculos y, cuando dos tokens casi
+  empatan, cambia cuál se elige.
+- 18 problemas solo se aciertan en lotes y 12 solo de uno en uno: McNemar p = 0,36.
+
+**Qué concluimos.** Es el mismo modelo y la diferencia es ruido de evaluación, pero ese ruido (3
+puntos) es del tamaño de la diferencia entre ablaciones de GRPO. Informamos el 56,5 % y, como lo
+que da la API, el 53,5 % (`reports/phase1_eval_1.7b_batch1.json`).
 
 ### 2026-11-22 · API · Generación 20 veces más lenta en la DGX: la atención de cuDNN
 
@@ -691,3 +721,24 @@ barato y más honesto (no inventa resultados) y las tareas imposibles mejoran a 
 pasa a ser el cerebro por defecto de la API (en la plantilla era `rlm`, el que no funciona).
 Efecto no buscado: `thinking` casi nunca usa `final_answer`. El agente de código empeora sin que
 lo hayamos tocado: la variación entre ejecuciones con 20 tareas es grande.
+
+### 2026-11-24 · Fase 4 · Prueba en directo con el visor: tres fallos que el banco no mostraba
+
+**Qué queríamos saber.** Si la demo de la defensa (el visor contra la API de la DGX, con las
+tareas del guion) funciona igual que el banco de evaluación.
+
+**Qué pasó.**
+
+- **`thinking` se queda pensando.** En la tarea de registrar un ICSR entró en un bucle dentro de
+  su razonamiento y agotó los 1 024 tokens del paso antes de decidir la acción.
+- **`rlm` agota la memoria.** En el MIG de 16 GB caben el modelo de la fase 1, el Qwen3-1.7B
+  compartido y el de embeddings; el cerebro `rlm` carga otra copia del 1,7B con el LoRA y dio
+  `CUDA out of memory`.
+- **`/reasoning` es un modelo especializado.** Ante una pregunta que no es una notificación
+  («4+4») responde que no hay acontecimientos adversos: trata cualquier texto como un caso.
+
+**Qué concluimos.** La demo se hace con el cerebro `base` y la API se sirve con
+`PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`. Con más tiempo: subir el presupuesto de tokens
+de `thinking` a 2 048 y no mostrar un `<think>` sin cerrar, y cargar un solo modelo base con el
+LoRA activable en vez de dos copias. Lo que funciona en un banco de 20 tareas no está probado
+fuera de él: probar la demo en directo encontró fallos que la evaluación no veía.
