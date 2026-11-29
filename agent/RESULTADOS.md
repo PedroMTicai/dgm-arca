@@ -2,8 +2,8 @@
 
 Banco: 20 tareas (`agent/bench/tasks.jsonl`) que encadenan al menos dos herramientas, con dos
 tareas imposibles; máximo 8 pasos; las acciones con efecto quedan pendientes de confirmación
-(`allow_actions=False`). Ejecutado en una RTX 5070 de 8 GB; cada cerebro en su propio proceso (dos
-cerebros a la vez no caben en 8 GB). Detalle del diseño en [`docs/guia/04_agente.md`](../docs/guia/04_agente.md).
+(`allow_actions=False`). La primera evaluación se ejecutó en una RTX 5070 de 8 GB; las demás, en
+la DGX (MIG de 16 GB). Cada cerebro, en su propio proceso. Detalle del diseño en [`docs/guia/04_agente.md`](../docs/guia/04_agente.md).
 
 ## Reevaluación con los cambios posteriores (v2, la que vale)
 
@@ -170,7 +170,7 @@ de `base`. Las comparaciones con evaluaciones posteriores se hacen con las v2.
 |---|---|---|---|---|---|---|
 | `base` | Qwen3-0.6B | **2/20 (10 %)** | 20 % | 5 % | 2,0 | 6 194 |
 | `thinking` | Qwen3-1.7B (modo thinking) | **13/20 (65 %)** | 75 % | 50 % | 3,2 | 12 190 |
-| `rlm` | Qwen3 + LoRA de la fase 1 | Pendiente: el adaptador está en la DGX (se reentrena con 1,7B) | | | | |
+| `rlm` | Qwen3 + LoRA de la fase 1 | No entró en esta tanda: el adaptador de 1,7B se entrenó después (resultados arriba) | | | | |
 
 Motivos de parada: `base` 17 respondió en texto sin herramientas, 2 agotó los pasos, 1
 `final_answer`; `thinking` 10 `final_answer` y 10 respondió en texto (se acepta como respuesta,
@@ -217,9 +217,9 @@ Fuente: `reports/phase4_eval.json`.
 - **La confirmación humana funcionó**: en las tres tareas de registro el ICSR quedó en
   `pending_actions` sin escribirse, y el agente informó de que estaba pendiente.
 
-## Pendiente
+## Cambios entre la evaluación v1 y la reevaluación v2
 
-**Cambios hechos después de esta evaluación, todavía sin medir:**
+**Lo que cambió en el agente** (medido en la reevaluación v2, al principio de esta página):
 - Prompt reforzado para las tareas imposibles, en ReAct (`agent/prompts.py`) y en el agente de
   código: FAERS no filtra por país ni por fecha, una acción sin herramienta no se sustituye por
   otra, y lo que no se puede hacer se dice en el idioma del usuario.
@@ -244,9 +244,9 @@ Fuente: `reports/phase4_eval.json`.
   del agente, `code_meddra` solo se llamó en 5 de las 100 ejecuciones y en ninguna tarea era la
   herramienta necesaria.
 
-Falta volver a evaluar los cerebros con estos cambios (unas 2,5 h en la DGX) y, en la misma
-tanda, corregir las comprobaciones débiles del banco (ver "Límites de la evaluación"). Las cifras
-de esta página son las de antes de estos cambios.
+En la misma tanda se corrigieron las comprobaciones débiles del banco (ver "Límites de la
+evaluación"). El resultado está en la tabla v2: el éxito no cambia más allá del ruido, pero el
+agente gasta menos tokens y ya no inventa observaciones.
 
 ## Reproducir
 
