@@ -84,34 +84,34 @@ Cada fase también funciona sola en su endpoint (`/reasoning`, `/tools`, `/rag`)
 
 | Modelo | Tamaño | Dónde | Para qué |
 |---|---|---|---|
-| **Qwen3-0.6B** | 0,6 mil millones de parámetros | Fase 1 (alumno), fase 4 (cerebro `base` y `rlm`) | El modelo que entrenamos con SFT + GRPO |
-| **Qwen3-4B** | 4 mil millones | Fase 1 (profesor) | Genera las trazas de razonamiento que destilamos |
-| **Qwen3-1.7B** | 1,7 mil millones | Fases 2 y 3 (generador), fase 4 (cerebro `thinking`) | Llamar herramientas, responder con citas, razonar en el agente |
+| **Qwen3-1.7B** | 1,7 mil millones de parámetros | Fase 1 (alumno, con LoRA), fases 2 y 3 (generador), fase 4 (los tres cerebros) | El modelo que entrenamos con SFT + GRPO y el que mueve todo el sistema |
+| **Qwen3-4B** | 4 mil millones | Fase 1 (profesor); fase 3 (comparación del generador) | Genera las trazas que destilamos; con él, las citas correctas del RAG suben del 40 % al 67 % |
+| **Qwen3-0.6B** | 0,6 mil millones | Primera versión de la fase 1 y del agente | Descartado: 12 % fuera de distribución y casi nunca usa herramientas |
 | **Qwen3-Embedding-0.6B** | 0,6 mil millones | Fase 3 | Convertir fragmentos y preguntas en vectores (embeddings) |
 
 Todos son modelos abiertos de la familia **Qwen3** (Alibaba), descargados de Hugging Face.
 **Qwen3** es "híbrido": puede razonar (modo *thinking*, con `<think>…</think>`) o responder
 directamente. Lo controlamos con `enable_thinking`.
 
-## 5. Estado actual (10/11/2026)
+## 5. Estado final (29/11/2026)
 
 | Fase | Estado | Resultado principal |
 |---|---|---|
-| 1 | Entrenada y evaluada en la DGX (0,6B y 1,7B) | pass@1 en test con 1,7B: base 18,5 % → SFT 51,5 % → GRPO 56,5 %; en OOD 14 → 30 → 38 % (con 0,6B: 7,5 → 36,5 → 41,5 % y 0 → 10 → 12 %) |
+| 1 | Completa (DGX) | pass@1 en test con 1,7B: base 18,5 % → SFT 51,5 % → GRPO 56,5 %; en OOD 14 → 30 → 38 % (con 0,6B: 7,5 → 36,5 → 41,5 % y 0 → 10 → 12 %). Adaptador en Hugging Face: `Matteofermar/arca-meddra-qwen3-1.7b` |
 | 2 | Completa | Selección de herramienta 1,00; argumentos 0,83; respuesta correcta 0,67 (0,33 sin herramientas) |
-| 3 | Completa | Test: híbrido MRR 0,72, Hit@5 0,86; abstención en preguntas sin respuesta 5/8 |
-| 4 | Implementada y evaluada (falta el cerebro `rlm`) | Éxito en 20 tareas: base 0,6B 10 %, thinking 1,7B 65 %; falla las dos tareas imposibles |
+| 3 | Completa | Test: híbrido MRR 0,72, Hit@5 0,86; abstención en preguntas sin respuesta 5/8 (8/8 con Qwen3-4B) |
+| 4 | Completa, con confirmación humana (`/agent/confirm`) | Éxito en 20 tareas (agente final): thinking 65 %, base 55 %, rlm 10 %; agente de código 20–30 % |
 
-**Pendientes conocidos** (detalle en cada guía): subir los adaptadores LoRA de la fase 1 a
-Hugging Face Hub (sin ellos `/reasoning` y el cerebro `rlm` no arrancan en una máquina limpia);
-completar `EXPERIMENTS.md` de la fase 1 (curvas, cinco fallos); gráficas fuera del
-`.gitignore`; probar los cuatro endpoints por HTTP; README de portfolio; informe técnico.
+**Limitaciones conocidas** (detalle en cada guía y en `EXPERIMENTS.md`): el cerebro `thinking`
+puede quedarse en bucle razonando; el cerebro `rlm` no sirve como agente y en 16 GB puede
+agotar la memoria; las tareas imposibles se resuelven solo a medias; el agente responde a
+menudo en inglés.
 
 ## 6. Cómo ejecutarlo
 
 ```bash
 uv sync --extra train --extra rag --extra agent   # entorno (Python 3.11, torch con CUDA)
-uv run pytest                                     # 112 tests, sin GPU ni red
+uv run pytest                                     # 122 tests, sin GPU ni red
 make rag-corpus                                   # descarga el corpus de la fase 3 (~10 min)
 uv run arca-api                                   # API en http://localhost:8000/docs
 ```
@@ -130,7 +130,7 @@ Evaluaciones (necesitan GPU): `make rlm-eval` (fase 1), `uv run python -m tool_u
 | `api/` | La API FastAPI y sus contratos (`schemas.py`) |
 | `common/` | El modelo de chat compartido (`llm.py`) |
 | `smoke/` | Diagnóstico de GPU y entrenamiento de prueba |
-| `tests/` | 112 tests automáticos (sin GPU ni red) |
+| `tests/` | 122 tests automáticos (sin GPU ni red) |
 | `reports/` | Resultados de las evaluaciones en JSON |
 | `docs/` | Enunciado, rúbrica, guías del profesor y esta guía |
 | `EXPERIMENTS.md` | Cuaderno de experimentos fechado (lo que probamos, qué pasó, qué concluimos) |

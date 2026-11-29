@@ -4,7 +4,8 @@
 
 > **Nuestro dominio:** codificación MedDRA de notificaciones de acontecimientos adversos. La
 > tarea, el dataset, el verificador, las recompensas y los comandos paso a paso están en
-> [`MEDDRA.md`](MEDDRA.md).
+> [`MEDDRA.md`](MEDDRA.md); los resultados, las ablaciones y los cinco fallos, en
+> [`RESULTADOS.md`](RESULTADOS.md). Lo que sigue es el enunciado original.
 
 ## De qué va
 

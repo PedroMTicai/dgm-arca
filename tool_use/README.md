@@ -2,6 +2,12 @@
 
 **Endpoint que se evalúa:** `POST /tools` · **Clase:** The augmented LLM, bloque de tool use
 
+> **Lo que hicimos:** cinco herramientas de farmacovigilancia en `tools.py` (FAERS en vivo por
+> openFDA, PRR con la regla de Evans, algoritmo de Naranjo, calculadora sobre `ast` y el ICSR,
+> que pide confirmación), el bucle de cinco pasos en `executor.py` y un banco de 30 casos. Los
+> resultados, las cuatro versiones de las descripciones y el análisis de fallos están en
+> [`RESULTADOS.md`](RESULTADOS.md). Lo que sigue es el enunciado original.
+
 ## De qué va
 
 Un modelo de lenguaje consume texto y produce texto. No puede consultar el tiempo, ni
