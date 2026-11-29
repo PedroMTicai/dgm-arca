@@ -361,14 +361,14 @@ Fuente: `reports/phase1_eval_1.7b_batch1.json`.
         --adapters grpo=$HOME/clusters/dgx/arca_weights/grpo_lora_1.7b \
         --out reports/phase1_eval_1.7b_batch1.json
 
-## Pendiente
+## Extensiones posibles
 
-Nada de entrenamiento. Posibles extensiones: recompensa por longitud o penalización de
-repetición contra los bucles (fallo 4), y una herramienta de búsqueda en MedDRA para los
-sinónimos (fallo 1).
+Una recompensa por longitud o una penalización de repetición contra los bucles (fallo 4), y una
+herramienta de búsqueda en MedDRA para los sinónimos (fallo 1).
 
 ## Reproducir
 
 ```bash
 make rlm-data && make rlm-distill && make rlm-sft && make rlm-grpo && make rlm-eval   # DGX
+make rlm-ablations                                                                    # ablaciones de las recompensas
 ```
