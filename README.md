@@ -8,6 +8,10 @@ Práctica final de Modelos Generativos Profundos · Máster en Inteligencia Arti
 2026-2027. Equipo: Matteo Ferrari, Pedro Meseguer y Mario Alonso. Todo con modelos abiertos pequeños (Qwen3-1.7B) entrenados y evaluados en una GPU de
 16 GB. El enunciado de la práctica está en [`docs/practica.md`](docs/practica.md).
 
+![Demo: el agente busca en la ficha técnica del amlodipino, consulta FAERS en vivo y calcula el PRR (3,49, señal)](docs/demo.gif)
+
+*El visor (`agent/ui.py`) contra la API desplegada en la DGX: pestaña del agente, cerebro `base`. Cada paso se despliega con su pensamiento, la acción y la observación real.*
+
 ## Para quién y qué problema resuelve
 
 Un técnico de farmacovigilancia de un centro autonómico recibe notificaciones en lenguaje
